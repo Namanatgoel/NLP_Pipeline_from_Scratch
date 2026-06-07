@@ -1,0 +1,99 @@
+# =============================================================================
+# Crypto Sentiment NLP Pipeline — Master Configuration
+# BPE Tokenizer → CBOW Embeddings → 1D CNN + Attention Classifier
+# =============================================================================
+
+seed: 42
+
+# ---------------------------------------------------------------------------
+# Paths
+# ---------------------------------------------------------------------------
+paths:
+  wiki_corpus:      "data/wiki_sentences.txt"    # Pre-tokenized Wikipedia corpus (one sentence per line)
+  phrasebank:       "data/Sentences_AllAgree.txt" # Financial PhraseBank (AllAgree subset)
+  tokenizer_save:   "artifacts/bpe_tokenizer.pkl"
+  cbow_save:        "artifacts/cbow_model.pt"
+  clf_save:         "artifacts/sentiment_classifier.pt"
+  log_dir:          "logs/"
+
+# ---------------------------------------------------------------------------
+# Tokenizer (BPE)
+# ---------------------------------------------------------------------------
+tokenizer:
+  vocab_size:       20000
+  special_tokens:
+    pad:   "<pad>"
+    unk:   "<unk>"
+    eos:   "</w>"
+
+# ---------------------------------------------------------------------------
+# Corpus Preprocessing
+# ---------------------------------------------------------------------------
+corpus:
+  max_sentences:    50000      # First N sentences from Wikipedia corpus
+  max_seq_len:      128        # Hard cap on tokens per sentence for classifier
+
+# ---------------------------------------------------------------------------
+# CBOW Embedding Model
+# ---------------------------------------------------------------------------
+cbow:
+  embed_dim:        384
+  window:           8          # Context window on each side of target token
+  neg_samples:      10         # Negative samples per positive pair (K)
+  unigram_power:    0.75       # Smoothing exponent for unigram noise distribution
+  batch_size:       512
+  epochs:           20
+  lr:               1.0e-3
+  optimizer:        "adam"     # "adam" | "sgd"
+  lr_scheduler:     "cosine"   # "cosine" | "step" | "none"
+  warmup_steps:     500
+
+# ---------------------------------------------------------------------------
+# Sentiment Classifier (1D CNN + Scaled Dot-Product Attention)
+# ---------------------------------------------------------------------------
+classifier:
+  # Input representation
+  pooling:          "attention"  # "mean" | "tfidf" | "attention" (always use attention here)
+
+  # CNN feature extractor
+  cnn_channels:     [256, 256]   # Channel sizes per conv block
+  kernel_sizes:     [3, 5]       # Must match len(cnn_channels)
+  cnn_dropout:      0.3
+
+  # Attention
+  num_heads:        8            # Must divide embed_dim (384 / 8 = 48 per head)
+  attn_dropout:     0.1
+
+  # Classifier head
+  hidden_dim:       256
+  num_classes:      3            # negative / neutral / positive
+  head_dropout:     0.4
+
+  # Training
+  batch_size:       64
+  epochs:           50
+  lr:               2.0e-4
+  weight_decay:     1.0e-4
+  class_weights:    "balanced"   # "balanced" | "none"
+  freeze_embeddings: false       # Fine-tune CBOW embeddings end-to-end
+  max_seq_len:      128
+  label_smoothing:  0.05
+
+# ---------------------------------------------------------------------------
+# System / Hardware
+# ---------------------------------------------------------------------------
+system:
+  num_workers:      4
+  pin_memory:       true
+  amp:              true         # Automatic Mixed Precision (float16)
+  device:           "auto"       # "auto" | "cuda" | "cpu"
+
+# ---------------------------------------------------------------------------
+# Weights & Biases
+# ---------------------------------------------------------------------------
+wandb:
+  project:          "crypto-nlp-sentiment"
+  entity:           null         # Set to your W&B username/team or leave null
+  tags:             ["bpe", "cbow", "cnn-attention", "web3", "crypto"]
+  log_grad_norm:    true
+  log_interval:     50           # Steps between metric logs

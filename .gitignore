@@ -1,0 +1,7 @@
+data/Sentences_AllAgree.txt
+data/wiki_sentences.txt
+*.pkl
+*.pt
+__pycache__/
+*.pyc
+wandb/
