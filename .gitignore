@@ -5,3 +5,4 @@ data/wiki_sentences.txt
 __pycache__/
 *.pyc
 wandb/
+output/
